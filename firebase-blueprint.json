@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Meeting": {
+      "title": "Meeting",
+      "description": "Metadata for a recorded meeting session",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Title of the meeting" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the meeting was recorded" },
+        "duration": { "type": "number", "description": "Duration in seconds" },
+        "status": { "type": "string", "enum": ["recording", "processing", "completed", "failed"] },
+        "userId": { "type": "string", "description": "Owner of the recording" }
+      },
+      "required": ["title", "createdAt", "status", "userId"]
+    },
+    "Transcript": {
+      "title": "Transcript",
+      "description": "Transcription result for a meeting",
+      "type": "object",
+      "properties": {
+        "meetingId": { "type": "string" },
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "speaker": { "type": "string" },
+              "timestamp": { "type": "string" },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["meetingId", "userId", "text"]
+    },
+    "Summary": {
+      "title": "Summary",
+      "description": "AI generated summary of a meeting",
+      "type": "object",
+      "properties": {
+        "meetingId": { "type": "string" },
+        "userId": { "type": "string" },
+        "overview": { "type": "string" },
+        "keyPoints": { "type": "array", "items": { "type": "string" } },
+        "actionItems": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["meetingId", "userId", "overview"]
+    }
+  },
+  "firestore": {
+    "/meetings/{meetingId}": {
+      "schema": "Meeting",
+      "description": "Collection of meeting records"
+    },
+    "/transcripts/{transcriptId}": {
+      "schema": "Transcript",
+      "description": "Transcription data associated with meetings"
+    },
+    "/summaries/{summaryId}": {
+      "schema": "Summary",
+      "description": "Summarization data associated with meetings"
+    }
+  }
+}

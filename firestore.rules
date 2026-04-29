@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidMeeting(data) {
+      return data.keys().hasAll(['title', 'createdAt', 'status', 'userId'])
+        && data.keys().size() == 4
+        && data.title is string && data.title.size() <= 200
+        && data.status in ['recording', 'processing', 'completed', 'failed']
+        && isOwner(data.userId);
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidMeeting(incoming());
+      allow update: if isOwner(existing().userId) && isValidMeeting(incoming())
+        && (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title']));
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /transcripts/{transcriptId} {
+      function getExistingMeetingData() { return get(/databases/$(database)/documents/meetings/$(existing().meetingId)).data; }
+
+      allow get: if isOwner(getExistingMeetingData().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isOwner(incoming().userId)
+        && incoming().meetingId is string && incoming().text is string;
+      allow update: if isOwner(getExistingMeetingData().userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'segments']);
+    }
+
+    match /summaries/{summaryId} {
+      function getExistingMeetingData() { return get(/databases/$(database)/documents/meetings/$(existing().meetingId)).data; }
+
+      allow get: if isOwner(getExistingMeetingData().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isOwner(incoming().userId)
+        && incoming().meetingId is string && incoming().overview is string;
+      allow update: if isOwner(getExistingMeetingData().userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['overview', 'keyPoints', 'actionItems']);
+    }
+  }
+}

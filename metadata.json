@@ -1,0 +1,6 @@
+{
+  "name": "MeetSense AI",
+  "description": "智能会议录音转写与摘要工具，利用 AI 捕捉会议要点、生成纪要并提取待办事项。",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["Meeting Transcription", "AI Summarization", "Audio Recording"]
+}
